@@ -24,7 +24,7 @@ const KEY = process.env.CT_API_KEY;
 const COMMIT8 = (process.env.COMMIT8 || "00000000").toLowerCase();
 const STATE_PATH = process.env.BOT_STATE || new URL("./bot-state.json", import.meta.url).pathname;
 const TICK_MS = 10 * 60_000;
-const GROSS = 0.9, CAP = 0.28, DEADBAND = 0.02, CHUNK = 0.12;
+const GROSS = 0.9, CAP = 0.28, DEADBAND = 0.02;
 const DAY_STOP = -0.0028, DAY_LOCK = 0.0032;
 // pair -> [predicted symbol, kraken pair, carry prior for a long (annual), usd value of 1 unit]
 const PAIRS = {
@@ -110,33 +110,35 @@ async function positionsBySymbol() {
   return new Map((pos.items ?? []).map((p) => [String(p.symbol), Number(p.qty ?? 0)]));
 }
 
-// Move one pair toward targetNotional in <=12%-of-equity chunks, re-reading
-// the position between chunks because a market order may fill only part.
-async function moveTo(pair, targetNotional, price, equity) {
+// Move one pair toward targetNotional with AT MOST ONE order per tick.
+// v1 re-read positions between chunks, but the positions API lags several
+// seconds behind fills, so the loop re-sent the same chunk 4-5x, overshot
+// targets ~2x and paid spread reversing it next tick (observed live
+// 27 Dec: EURGBP -48% vs -24% target). One capped order per pair per
+// 10-minute tick tops up safely on later ticks once positions settle.
+async function moveTo(pair, targetNotional, price, equity, positions) {
   const [symbol] = PAIRS[pair];
   const inc = await qtyIncrement(symbol);
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const qtyNow = (await positionsBySymbol()).get(symbol) ?? 0;
-    const current = qtyNow * unitUsd(pair, price);
-    const delta = targetNotional - current;
-    if (Math.abs(delta) < equity * DEADBAND * 0.5) return;
-    const chunk = Math.sign(delta) * Math.min(Math.abs(delta), equity * CHUNK);
-    let qty = Math.abs(chunk) / unitUsd(pair, price);
-    qty = Math.floor(qty / inc) * inc;
-    if (!(qty > 0)) return;
-    state.seq += 1; save();
-    const body = { client_order_id: `mf1.${COMMIT8}.${state.seq}`, symbol,
-      asset_class: "fx", side: chunk > 0 ? "buy" : "sell", type: "market",
-      qty: qty.toFixed(inc >= 1 ? 0 : 2), time_in_force: "gtc" };
-    try {
-      const accepted = await api("/v1/orders", { method: "POST", body: JSON.stringify(body) });
-      log(body.side, pair, body.qty, body.client_order_id,
-        accepted.order?.status ?? "accepted", accepted.receipt?.order_id ?? "");
-    } catch (err) {
-      log("order refused", pair, err.message);
-      return;
-    }
+  const qtyNow = positions.get(symbol) ?? 0;
+  const current = qtyNow * unitUsd(pair, price);
+  const delta = targetNotional - current;
+  if (Math.abs(delta) < equity * DEADBAND) return;
+  const chunk = Math.sign(delta) * Math.min(Math.abs(delta), equity * 0.20);
+  let qty = Math.abs(chunk) / unitUsd(pair, price);
+  qty = Math.floor(qty / inc) * inc;
+  if (!(qty > 0)) return;
+  state.seq += 1; save();
+  const body = { client_order_id: `mf1.${COMMIT8}.${state.seq}`, symbol,
+    asset_class: "fx", side: chunk > 0 ? "buy" : "sell", type: "market",
+    qty: qty.toFixed(inc >= 1 ? 0 : 2), time_in_force: "gtc" };
+  try {
+    const accepted = await api("/v1/orders", { method: "POST", body: JSON.stringify(body) });
+    log(body.side, pair, body.qty, body.client_order_id,
+      accepted.order?.status ?? "accepted", accepted.receipt?.order_id ?? "");
+  } catch (err) {
+    log("order refused", pair, err.message);
   }
+  await new Promise((r) => setTimeout(r, 2000));
 }
 
 function forexDayKey(now = Date.now()) {
@@ -205,9 +207,10 @@ async function tick() {
   else if (now >= Date.parse("2027-01-04T20:00:00Z")) scale = 0.5;
   else if (now >= WEEKEND_SCALE_AT && now < WEEKEND_END) scale = 0.75;
   log("tick equity", equity, "dayRet", dayRet.toFixed(5), "scale", scale);
+  const positions = await positionsBySymbol();
   for (const pair of Object.keys(PAIRS)) {
     const target = (state.weights[pair] ?? 0) * scale * equity;
-    await moveTo(pair, target, prices[pair], equity);
+    await moveTo(pair, target, prices[pair], equity, positions);
   }
 }
 

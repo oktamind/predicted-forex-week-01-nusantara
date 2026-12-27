@@ -41,3 +41,15 @@ Risks: holiday-week liquidity and gap risk over New Year; financing on
 predicted.gg may differ from the priors; a sharp USD reversal makes the
 whole book lose together — the day-stop caps that at roughly -0.3% per
 split before pausing.
+
+## v1 post-mortem (27 Dec, first live hours) and v2 fix
+
+The first agent's order loop re-read positions between 12% chunks, but the
+positions API lags fills by several seconds, so it re-sent the same chunk
+4-5 times per pair: EURGBP reached -48% of equity vs a -24% target,
+USDCHF +23% vs +16%, and each later tick paid spread reversing the
+overshoot (~$20-40/tick churn, equity -0.13% within hours). Rather than
+keep a damaged tape, v2 starts a fresh agent (the rules allow starting
+again; only the final entry is scored) with at most ONE capped order per
+pair per tick, positions read once per tick, and a 2%-of-equity deadband.
+Top-ups happen on later 10-minute ticks once positions have settled.

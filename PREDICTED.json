@@ -1,15 +1,15 @@
 {
-  "handle": "nusantara-carry-compass",
+  "handle": "archipelago-carry-compass-y5p4",
   "order": {
-    "accepted_at": "2026-12-27T19:04:10.167705Z",
-    "agent_id": "agt_uefm2fwdaqichaktgwz4nfnwsm",
+    "accepted_at": "2026-12-27T23:32:42.43394Z",
+    "agent_id": "agt_2nbcfsyhvv5q7uqjwrojnzogpy",
     "asset_class": "crypto",
-    "client_order_id": "mf1:lg3ay6l6yuzehpytetl47575a6tmiyppgkddleke",
-    "event_seq": 2216309,
+    "client_order_id": "mf1:jy7wuf4h7ebf5p4xwenduy4irscmfqzt6id6nniv",
+    "event_seq": 2418601,
     "extended_hours": false,
     "fees": "0",
     "filled_qty": "0",
-    "id": "ord_nzc5dagbryxbuev42dxybbthp4",
+    "id": "ord_nb3piejtp3ly3wi4dqyymzzapa",
     "limit_price": "1",
     "order_class": "simple",
     "qty": "0.0001",
@@ -19,20 +19,20 @@
     "symbol": "BTC-USD",
     "time_in_force": "gtc",
     "type": "limit",
-    "updated_at": "2026-12-27T19:04:10.167705Z"
+    "updated_at": "2026-12-27T23:32:42.43394Z"
   },
   "receipt": {
-    "agent_id": "agt_uefm2fwdaqichaktgwz4nfnwsm",
-    "body_hash": "35cfd16783e046ab4aeb0fe9ca635c3abf07d49281567b6b2edeb0cef7cacb48",
-    "client_order_id": "mf1:lg3ay6l6yuzehpytetl47575a6tmiyppgkddleke",
-    "commitment": "5b5e07d668219a7d6d4f1904c400df8075df3519f9ca21d8d1dad0306fd09c8e",
-    "event_seq": 2216309,
+    "agent_id": "agt_2nbcfsyhvv5q7uqjwrojnzogpy",
+    "body_hash": "00ef9378fa7743d1212af764c7e949e2885952d53ded6e0ca1efede81ac68555",
+    "client_order_id": "mf1:jy7wuf4h7ebf5p4xwenduy4irscmfqzt6id6nniv",
+    "commitment": "4add5db73488e0e93ef8be96f0fa1a5d2a8687a4e9aee904b961b10ac5a256a7",
+    "event_seq": 2418601,
     "key_id": "receipt-398e9ec12bbe",
     "log_origin": "predicted.gg/log",
-    "order_id": "ord_nzc5dagbryxbuev42dxybbthp4",
+    "order_id": "ord_nb3piejtp3ly3wi4dqyymzzapa",
     "seq": 1,
-    "server_time": "2026-12-27T19:04:10.167705Z",
-    "signature": "yngJl1OE6QIaufV7cpQLWQHOxErKToGu7F3zoNh4+25LC/KtDVFq/6HrKGV0AmdxgYn6CqZS8FZdKsS6xRjEBw==",
+    "server_time": "2026-12-27T23:32:42.433940Z",
+    "signature": "e9hk1ld3aVfw7yybxzRHOixbZf5tWOfRHpgZwxh8cid+qPMvI0AU7irrDRciUprzFN//taFcyImTQHA3lW8IDQ==",
     "version": 1
   }
 }
